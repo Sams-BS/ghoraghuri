@@ -8,7 +8,9 @@ const SIZE_LIMIT = 600 * 1024 * 1024;
 const PROBLEMS = {
   notjson: 'This isn’t a Timeline file. Choose the .json file you exported from your phone.',
   broken: 'This file is damaged or isn’t valid JSON. Export it again from your phone, then try the new copy.',
-  empty: 'This file is empty. Export your Timeline again, then try the new copy.',
+  empty:
+    'Your browser found nothing inside this file. Save a copy to your Downloads folder, then choose that copy. If that doesn’t help, export your Timeline again.',
+  unreadable: 'Your browser couldn’t open this file. Save a copy to your Downloads folder, then choose that copy.',
   cut: 'This file is incomplete, as if a download stopped early. Copy it again from your phone, then retry.',
   other: 'This is a JSON file, but not a Timeline export. Look for Timeline.json (Android) or location-history.json (iPhone).',
   none: 'We couldn’t find any visits or journeys in this file. Check it’s the Timeline export from your phone, not Google Takeout.',
@@ -17,6 +19,7 @@ const PROBLEMS = {
 };
 
 let worker = null;
+let turn = 0; // goes up with every new file or cancel, so an older one can't finish late
 
 export function showProblem(text) {
   $('error').textContent = text;
@@ -31,20 +34,63 @@ function showReading(on) {
 }
 
 export function stopReading() {
+  turn++;
   worker?.terminate();
   worker = null;
   showReading(false);
   $('file').value = '';
 }
 
-function read(file, onData) {
+const readers = [
+  (file) =>
+    new Promise((done, fail) => {
+      const reader = new FileReader();
+      reader.onload = () => done(reader.result);
+      reader.onerror = () => fail(reader.error);
+      reader.readAsArrayBuffer(file);
+    }),
+  (file) => new Response(file.stream()).arrayBuffer(),
+];
+
+/* Android can report 0 bytes for a file that belongs to another app, such as Drive or a chat.
+   So read it before calling it empty. The second round gives a file still arriving more time. */
+async function rescue(file) {
+  let failed = false;
+  for (const wait of [0, 1000]) {
+    if (wait) await new Promise((done) => setTimeout(done, wait));
+    for (const attempt of readers) {
+      try {
+        const bytes = await attempt(file);
+        if (bytes.byteLength) return new Blob([bytes]);
+      } catch {
+        failed = true;
+      }
+    }
+  }
+  throw new Error(failed ? 'unreadable' : 'empty');
+}
+
+async function read(file, onData) {
   showProblem('');
   if (!file) return;
   if (!/\.json$/i.test(file.name) && file.type !== 'application/json') return showProblem(PROBLEMS.notjson);
   if (file.size > SIZE_LIMIT) return showProblem(PROBLEMS.big);
-  if (!file.size) return showProblem(PROBLEMS.empty);
   stopReading();
   showReading(true);
+  let content = file;
+  if (!file.size) {
+    const mine = turn;
+    try {
+      content = await rescue(file);
+      if (content.size > SIZE_LIMIT) throw new Error('big');
+    } catch (error) {
+      if (mine !== turn) return;
+      stopReading();
+      showProblem(PROBLEMS[error.message] || PROBLEMS.unreadable);
+      return;
+    }
+    if (mine !== turn) return;
+  }
   worker = new Worker('js/data/timeline.worker.js');
   worker.onmessage = ({ data: message }) => {
     if (message.type === 'progress') {
@@ -64,7 +110,7 @@ function read(file, onData) {
     stopReading();
     showProblem(PROBLEMS.broken);
   };
-  worker.postMessage(file);
+  worker.postMessage(content);
 }
 
 function initDrop(onFile) {

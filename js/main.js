@@ -1,5 +1,6 @@
 /* Starts the page: loads the built-in map, shows the example, and connects each part. */
 import { cancelMaking, initCreate } from './app/create.js';
+import { initBrowser } from './app/browser.js';
 import { $ } from './app/dom.js';
 import { initOptions, resetOptions, showData } from './app/options.js';
 import { initPreview, setFilm } from './app/preview.js';
@@ -49,6 +50,7 @@ function clearEverything() {
 
 const loaded = Promise.all([loadBase(), places.load(), document.fonts.load('800 20px "Red Hat Display"')]);
 
+initBrowser();
 initSteps();
 initOptions();
 initTransport();

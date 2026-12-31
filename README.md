@@ -41,7 +41,7 @@ The visit counter only works on Vercel, so a "not found" message for `/_vercel/i
 
 Never add your own `Timeline.json` to this repository. `.gitignore` blocks the usual file names when you use Git, but not when you upload through the GitHub website.
 
-Visits are counted with Vercel Web Analytics, without cookies. It records the time, approximate location, device, browser and the site a visitor came from. It never gets the Timeline file or anything made from it. To see the numbers, open **Analytics** in the Vercel project. To stop counting, delete `js/visits.js` and the last two script lines in `index.html`, and remove the note about visits at the bottom of the page.
+Visits are counted with Vercel Web Analytics, without cookies. It records the time, approximate location, device, browser and the site a visitor came from. It never gets the Timeline file or anything made from it. To see the numbers, open **Analytics** in the Vercel project. To stop counting, delete `js/visits.js` and the last two script lines in `index.html`.
 
 The map comes from OpenFreeMap, which can see which map areas a visitor's browser loads.
 

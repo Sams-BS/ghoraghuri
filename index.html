@@ -22,6 +22,17 @@
     <link rel="stylesheet" href="css/app.css" />
   </head>
   <body data-step="1">
+    <div class="inapp" id="inapp" role="status" hidden>
+      <p>
+        <b>Open this page in your browser first.</b>
+        <span id="inapptext"
+          >You’re inside another app, and it can’t save videos. If the button doesn’t work, tap the menu button in this app and
+          choose “Open in browser”.</span
+        >
+      </p>
+      <a class="btn main" id="inappopen">Open in browser</a>
+      <button type="button" class="btn quiet" id="inappcopy">Copy link</button>
+    </div>
     <main class="app">
       <header class="brand">
         <img src="icon.svg" alt="" width="36" height="36" />
@@ -243,9 +254,9 @@
           <div id="ready" hidden>
             <div class="seg" id="which">
               <label id="tabvideo"><input type="radio" name="which" value="video" checked /><span>Video</span></label
-              ><label><input type="radio" name="which" value="poster" /><span>Poster</span></label
-              ><label><input type="radio" name="which" value="map" /><span>Map</span></label
-              ><label><input type="radio" name="which" value="cards" /><span>Stories</span></label>
+              ><label id="tabposter"><input type="radio" name="which" value="poster" /><span>Poster</span></label
+              ><label id="tabmap"><input type="radio" name="which" value="map" /><span>Map</span></label
+              ><label id="tabcards"><input type="radio" name="which" value="cards" /><span>Stories</span></label>
             </div>
             <dl class="facts" id="facts"></dl>
             <p class="error" id="exerr" role="alert" hidden></p>

@@ -14,6 +14,8 @@ const NO_MP4 =
   'This browser can’t save MP4 video, but your pictures are ready. For the video, open this page in an up-to-date Chrome, Edge or Safari.';
 const NO_ROOM =
   'The video couldn’t be finished, probably because this device ran low on memory. Your pictures are ready. Close other apps, then try again with a shorter length.';
+const OTHER_KIND =
+  'This phone can’t make the most common kind of MP4, so your video uses a newer kind. It plays here, but a few apps may not accept it.';
 let job = 0;
 
 export function cancelMaking() {
@@ -39,8 +41,12 @@ async function loadNames(F) {
   await Promise.all([...tiles].slice(0, 90).map((tile) => map.load(12, ...tile.split('/').map(Number))));
 }
 
-function showProgress(started) {
+function showProgress() {
+  let started = performance.now();
+  let last = 0;
   return (part, frame) => {
+    if (part < last) started = performance.now(); // a new try starts from the beginning
+    last = part;
     $('mbar').value = part;
     const seconds = (performance.now() - started) / 1000;
     const left = (seconds / part) * (1 - part);
@@ -52,7 +58,20 @@ function showProgress(started) {
   };
 }
 
+/* A phone short of memory gets a smaller picture, or none, but never loses its video. */
 async function picture(draw, scale, stopped) {
+  for (const k of new Set([scale, 1, 0.5])) {
+    try {
+      return await drawPicture(draw, k, stopped);
+    } catch (error) {
+      if (error.message === 'stopped') throw error;
+      console.warn('A picture could not be made', error);
+    }
+  }
+  return null;
+}
+
+async function drawPicture(draw, scale, stopped) {
   const canvas = await draw(scale, () => !stopped());
   if (stopped()) throw new Error('stopped');
   const blob = await toPng(canvas);
@@ -106,8 +125,15 @@ export async function make(withVideo) {
     let problem = '';
     if (withVideo) {
       try {
-        video = await makeVideo(state.film, { stopped, onProgress: showProgress(performance.now()) });
+        video = await makeVideo(state.film, {
+          stopped,
+          onProgress: showProgress(),
+          onRetry: () => {
+            $('mtext').textContent = 'Trying a setting that suits this phone better';
+          },
+        });
         video.url = URL.createObjectURL(video.blob);
+        if (video.codec !== 'avc') problem = OTHER_KIND;
       } catch (error) {
         if (error.message === 'stopped') throw error;
         problem = error.message === 'unsupported' ? NO_MP4 : NO_ROOM;
@@ -123,7 +149,8 @@ export async function make(withVideo) {
     const tall = F.o.shape === 'tall' ? film : new Film(planFilm('tall'), map, places);
     const cards = [];
     for (const draw of storyCards(tall)) cards.push(await picture(draw, 1, stopped));
-    state.result = { video, poster, map: mapPicture, cards, name: fileName() };
+    if (!video && !poster && !mapPicture) throw new Error('no memory');
+    state.result = { video, poster, map: mapPicture, cards: cards.filter(Boolean), name: fileName() };
     state.busy = false;
     finish(problem);
   } catch (error) {
@@ -142,15 +169,18 @@ export async function make(withVideo) {
 }
 
 function finish(problem) {
-  const { video } = state.result;
+  const { video, poster, map: mapPicture, cards } = state.result;
   $('making').hidden = true;
   $('ready').hidden = false;
   $('exhead').textContent = video ? 'Your video is ready' : 'Your pictures are ready';
   $('exerr').textContent = problem;
   $('exerr').hidden = !problem;
   $('tabvideo').hidden = !video;
+  $('tabposter').hidden = !poster;
+  $('tabmap').hidden = !mapPicture;
+  $('tabcards').hidden = !cards.length;
   if (video) $('video').src = video.url;
-  document.querySelector(`input[name=which][value=${video ? 'video' : 'poster'}]`).checked = true;
+  document.querySelector(`input[name=which][value=${video ? 'video' : poster ? 'poster' : 'map'}]`).checked = true;
   showResult();
   $('exhead').focus({ preventScroll: true });
 }

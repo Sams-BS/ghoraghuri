@@ -445,6 +445,8 @@ onmessage = async (e) => {
       out.legs.map((l) => l.pts.buffer),
     );
   } catch (err) {
-    postMessage({ type: 'error', code: err instanceof FileProblem ? err.message : 'broken' });
+    // The browser throws a DOMException when it can't get at the file itself.
+    const code = err instanceof FileProblem ? err.message : err instanceof DOMException ? 'unreadable' : 'broken';
+    postMessage({ type: 'error', code });
   }
 };
