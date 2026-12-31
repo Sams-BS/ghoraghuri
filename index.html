@@ -6,7 +6,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src blob:; worker-src 'self'; connect-src 'self' https://tiles.openfreemap.org; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
-    <meta name="referrer" content="no-referrer" />
+    <meta name="referrer" content="same-origin" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Ghoraghuri (ঘোরাঘুরি)</title>
     <meta
@@ -90,8 +90,8 @@
               <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
             </svg>
             <p>
-              <b>Your file stays on this device.</b> It’s read here in your browser. There’s no upload, no account and no
-              tracking, and closing the page forgets everything.
+              <b>Your file stays on this device.</b> It’s read here in your browser. There’s no upload and no account, and closing
+              the page forgets everything.
             </p>
           </div>
 
@@ -294,10 +294,16 @@
             from <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> (CC BY 4.0). Not
             affiliated with Google.
           </p>
+          <p class="small">
+            This site counts visits with Vercel Web Analytics, without cookies. It records the time, your approximate location,
+            your device and browser, and the site you came from. It never gets your Timeline file or anything made from it.
+          </p>
         </footer>
       </section>
     </main>
     <noscript><p class="error">This page needs JavaScript to read your file and draw the video.</p></noscript>
     <script type="module" src="js/main.js"></script>
+    <script defer src="js/visits.js"></script>
+    <script defer src="/_vercel/insights/script.js"></script>
   </body>
 </html>

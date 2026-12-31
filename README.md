@@ -20,6 +20,8 @@ Browsers block some features when a page is opened as a file, so use a small loc
 npx serve .
 ```
 
+The visit counter only works on Vercel, so a "not found" message for `/_vercel/insights/script.js` is normal here.
+
 ## Folders
 
 | Folder | What is inside |
@@ -30,6 +32,7 @@ npx serve .
 | `js/data/` | Reading the Timeline file, place names, the example trip |
 | `js/film/` | Planning and drawing the video, poster and story cards. Map styles are in `looks.js` |
 | `js/map/` | The map |
+| `js/visits.js` | The visit counter |
 | `js/lib/` | Small shared helpers |
 | `data/` | Built-in world map and town names |
 | `fonts/`, `vendor/` | Font and MP4 library, with their licences |
@@ -37,6 +40,8 @@ npx serve .
 ## Privacy
 
 Never add your own `Timeline.json` to this repository. `.gitignore` blocks the usual file names when you use Git, but not when you upload through the GitHub website.
+
+Visits are counted with Vercel Web Analytics, without cookies. It records the time, approximate location, device, browser and the site a visitor came from. It never gets the Timeline file or anything made from it. To see the numbers, open **Analytics** in the Vercel project. To stop counting, delete `js/visits.js` and the last two script lines in `index.html`, and remove the note about visits at the bottom of the page.
 
 The map comes from OpenFreeMap, which can see which map areas a visitor's browser loads.
 
