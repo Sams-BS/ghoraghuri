@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src blob:; worker-src 'self'; connect-src 'self' https://tiles.openfreemap.org; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ghoraghuri (ঘোরাঘুরি)</title>
+    <meta
+      name="claude:search"
+      content="Ghoraghuri (ঘোরাঘুরি) is a tool that turns a Google Maps Timeline JSON file into an animated travel map video and a poster picture. Three steps: upload the file, customise title, dates, shape and privacy, then save an MP4 video, a poster, a plain map picture or story cards. Cream page with an earthy red accent, and a navy map with a coloured route. Runs in the browser."
+    />
+    <meta
+      name="description"
+      content="Turn your Google Timeline file into a travel video, a poster and story cards. Your file never leaves your device."
+    />
+    <meta name="theme-color" content="#FAF5EE" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body data-step="1">
+    <main class="app">
+      <header class="brand">
+        <img src="icon.svg" alt="" width="36" height="36" />
+        <b>Ghoraghuri</b>
+        <span lang="bn">ঘোরাঘুরি</span>
+      </header>
+      <section class="stage" aria-label="Preview">
+        <div class="frame" id="frame">
+          <canvas id="live" role="img" aria-label="Animated map preview"></canvas>
+          <video id="video" playsinline hidden></video>
+          <img id="still" alt="" hidden />
+        </div>
+        <div class="player" id="player">
+          <button id="play" class="round" type="button" aria-label="Pause">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="i-play" d="M7 4.5v15l13-7.5z" />
+              <path class="i-pause" d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z" />
+            </svg>
+          </button>
+          <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in the video" />
+          <output id="clock">0:00</output>
+        </div>
+        <div class="cardnav" id="cardnav" hidden>
+          <button type="button" class="round" id="cardback" aria-label="Previous card">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="arrow" d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <output id="cardcount"></output>
+          <button type="button" class="round" id="cardnext" aria-label="Next card">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="arrow" d="M9 5l7 7-7 7" /></svg>
+          </button>
+        </div>
+        <p class="note" id="stagenote">Made-up example trip around Japan</p>
+      </section>
+
+      <section class="panel">
+        <nav class="route" aria-label="Steps">
+          <button type="button" id="go1" aria-current="step"><i></i><span>Upload</span></button>
+          <button type="button" id="go2"><i></i><span>Customise</span></button>
+          <button type="button" id="go3" disabled><i></i><span>Export</span></button>
+        </nav>
+
+        <div class="step" id="s1">
+          <h1 tabindex="-1">Turn your Google Timeline into a travel video</h1>
+          <p class="lead">
+            Add the Timeline file from your phone. You’ll get a video of everywhere you went, plus a poster and a map picture to
+            keep.
+          </p>
+          <div class="drop" id="drop">
+            <input type="file" id="file" accept=".json,application/json" class="vh" aria-describedby="filehelp" />
+            <label for="file" class="btn main" id="filelabel"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3" /></svg
+              >Choose your Timeline file</label
+            >
+            <p id="filehelp">or drop it here. It’s usually called Timeline.json or location-history.json.</p>
+          </div>
+          <div class="busy" id="busy" hidden>
+            <p id="busytext" role="status">Reading your file</p>
+            <progress id="busybar" max="1" value="0" aria-label="Reading progress"></progress
+            ><button type="button" class="link" id="stopread">Cancel</button>
+          </div>
+          <p class="error" id="error" role="alert" hidden></p>
+          <div class="privacy">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" />
+              <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+            </svg>
+            <p>
+              <b>Your file stays on this device.</b> It’s read here in your browser. There’s no upload, no account and no
+              tracking, and closing the page forgets everything.
+            </p>
+          </div>
+
+          <h2 id="guide">How to get your Timeline file</h2>
+          <p>Do this on the phone that records your Timeline.</p>
+          <div class="tabs" role="tablist" aria-label="Your phone">
+            <button type="button" role="tab" id="tabA" aria-controls="android" aria-selected="true">Android</button>
+            <button type="button" role="tab" id="tabI" aria-controls="iphone" aria-selected="false" tabindex="-1">iPhone</button>
+          </div>
+          <ol class="path" id="android" role="tabpanel" aria-labelledby="tabA">
+            <li>Settings</li>
+            <li>Location</li>
+            <li>Location Services</li>
+            <li>Timeline</li>
+            <li>Export Timeline Data</li>
+            <li>Continue</li>
+            <li>Save</li>
+            <li>Open Files or File Manager</li>
+            <li>Find the exported JSON file</li>
+          </ol>
+          <ol class="path" id="iphone" role="tabpanel" aria-labelledby="tabI" hidden>
+            <li>Google Maps</li>
+            <li>Profile picture</li>
+            <li>Settings</li>
+            <li>Location &amp; Privacy</li>
+            <li>Export Timeline Data</li>
+            <li>Save to Files</li>
+            <li>Choose a folder</li>
+            <li>Save</li>
+            <li>Open Files</li>
+            <li>Browse</li>
+            <li>Find the exported JSON file</li>
+          </ol>
+          <p class="small">
+            Menu names may vary with your phone and app version.
+            <a href="https://support.google.com/maps/answer/6258979" target="_blank" rel="noopener noreferrer"
+              >Google Maps Help</a
+            >
+          </p>
+        </div>
+
+        <div class="step" id="s2" hidden>
+          <h1 tabindex="-1">Make it yours</h1>
+          <p class="lead" id="found">Add your Timeline file first, then choose how the video looks.</p>
+          <form id="opts" autocomplete="off">
+            <div class="field">
+              <label for="title">Title</label><input id="title" type="text" maxlength="60" value="My Travel Timeline" />
+            </div>
+            <div class="field">
+              <label for="dates">Dates</label
+              ><select id="dates">
+                <option value="all">Everything</option>
+              </select>
+            </div>
+            <div class="pair" id="range" hidden>
+              <div class="field"><label for="d0">Start date</label><input id="d0" type="date" /></div>
+              <div class="field"><label for="d1">End date</label><input id="d1" type="date" /></div>
+            </div>
+            <fieldset>
+              <legend>Longest video length</legend>
+              <div class="seg" id="len">
+                <label><input type="radio" name="len" value="20" /><span>20 sec</span></label
+                ><label><input type="radio" name="len" value="30" /><span>30 sec</span></label
+                ><label><input type="radio" name="len" value="40" /><span>40 sec</span></label
+                ><label><input type="radio" name="len" value="60" checked /><span>60 sec</span></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Shape</legend>
+              <div class="seg shapes">
+                <label
+                  ><input type="radio" name="shape" value="tall" checked /><span><i class="tall"></i>Vertical</span></label
+                ><label
+                  ><input type="radio" name="shape" value="square" /><span><i class="square"></i>Square</span></label
+                ><label
+                  ><input type="radio" name="shape" value="land" /><span><i class="land"></i>Landscape</span></label
+                >
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Map style</legend>
+              <div class="seg looks">
+                <label
+                  ><input type="radio" name="look" value="midnight" checked /><span><i class="midnight"></i>Midnight</span></label
+                ><label
+                  ><input type="radio" name="look" value="charcoal" /><span><i class="charcoal"></i>Charcoal</span></label
+                ><label
+                  ><input type="radio" name="look" value="paper" /><span><i class="paper"></i>Paper</span></label
+                >
+              </div>
+            </fieldset>
+            <div class="toggles">
+              <label class="tog"
+                ><span
+                  ><b>Hide home and work</b
+                  ><small id="hidenote">Routes stop about 1 km away, so the video doesn’t show where you live.</small></span
+                ><input type="checkbox" role="switch" id="hide" checked
+              /></label>
+              <div class="suggest" id="suggest" hidden>
+                <p id="suggesttext"></p>
+                <button type="button" class="btn quiet" id="suggestyes">Hide it</button>
+              </div>
+              <details id="hidemore" hidden>
+                <summary>Choose places to hide</summary>
+                <p class="small">These are the places you spent the most time. Switch on any you want to keep private.</p>
+                <div id="stays"></div>
+              </details>
+              <label class="tog"
+                ><span><b>Show place names</b></span
+                ><input type="checkbox" role="switch" id="names" checked
+              /></label>
+              <label class="tog"
+                ><span><b>Use miles</b></span
+                ><input type="checkbox" role="switch" id="miles"
+              /></label>
+            </div>
+            <details id="fix" hidden>
+              <summary>Check how you travelled</summary>
+              <p class="small">Google sometimes guesses wrong. Change a whole group, or one journey at a time.</p>
+              <h3>By group</h3>
+              <div id="groups"></div>
+              <h3>Longest journeys</h3>
+              <div class="trip kind">
+                <label for="showmode">Show</label
+                ><select id="showmode"></select>
+              </div>
+              <div id="trips"></div>
+              <button type="button" class="link" id="more">Show more journeys</button>
+            </details>
+            <p class="error" id="warn" role="alert" hidden></p>
+            <button type="submit" class="btn main" id="make" disabled>Make video</button>
+            <button type="button" class="btn" id="makepics" disabled>Make pictures only</button>
+            <p class="small under" id="makenote">Add your Timeline file to turn this on.</p>
+          </form>
+          <p class="small under">
+            To draw the map, your browser asks OpenFreeMap for the areas in your video. OpenFreeMap can see which areas load, but
+            never receives your file.
+          </p>
+        </div>
+
+        <div class="step" id="s3" hidden>
+          <h1 tabindex="-1" id="exhead">Making your video</h1>
+          <div id="making">
+            <p class="lead" id="mtext" role="status">Loading the map</p>
+            <progress id="mbar" max="1" value="0" aria-label="Video progress"></progress>
+            <p class="small">Keep this page open and on screen until it’s finished.</p>
+            <button type="button" class="btn quiet" id="stop">Stop</button>
+          </div>
+          <div id="ready" hidden>
+            <div class="seg" id="which">
+              <label id="tabvideo"><input type="radio" name="which" value="video" checked /><span>Video</span></label
+              ><label><input type="radio" name="which" value="poster" /><span>Poster</span></label
+              ><label><input type="radio" name="which" value="map" /><span>Map</span></label
+              ><label><input type="radio" name="which" value="cards" /><span>Stories</span></label>
+            </div>
+            <dl class="facts" id="facts"></dl>
+            <p class="error" id="exerr" role="alert" hidden></p>
+            <button type="button" class="btn main" id="save">Save video</button>
+            <button type="button" class="btn" id="saveall" hidden>Save all story cards</button>
+            <button type="button" class="btn" id="share">Share video</button>
+            <p class="small" id="sharenote" role="status"></p>
+            <button type="button" class="link" id="again">Change something and make it again</button>
+          </div>
+        </div>
+
+        <div class="clear" id="clearbar" hidden>
+          <button type="button" class="btn quiet" id="clear">Clear my data</button>
+          <p class="small">Removes your file, video and pictures from this page.</p>
+        </div>
+
+        <footer>
+          <p class="by">Created by</p>
+          <ul>
+            <li>
+              <a href="https://www.instagram.com/sams.jpeg__" target="_blank" rel="noopener noreferrer"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="16.8" cy="7.2" r=".6" /></svg
+                ><span class="vh">Instagram: </span>@sams.jpeg__</a
+              >
+            </li>
+            <li>
+              <a href="https://www.facebook.com/samsbinshahadat" target="_blank" rel="noopener noreferrer"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M14 21v-7.5h2.6l.5-3.2H14V8.3c0-1 .4-1.7 1.8-1.7h1.5V3.8A17 17 0 0 0 15 3.6c-2.5 0-4 1.5-4 4.2v2.5H8.3v3.2H11V21"
+                  /></svg
+                ><span class="vh">Facebook: </span>Sams Bin Shahadat</a
+              >
+            </li>
+          </ul>
+          <p class="small">
+            Map data ©
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"
+              >OpenStreetMap contributors</a
+            >, <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a>,
+            <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a>. Wide maps from
+            <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a>. Town names
+            from <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> (CC BY 4.0). Not
+            affiliated with Google.
+          </p>
+        </footer>
+      </section>
+    </main>
+    <noscript><p class="error">This page needs JavaScript to read your file and draw the video.</p></noscript>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
